@@ -1,9 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import type { Investigation, InvestigationEvent } from '../shared/types.js';
 
-const DB_PATH = path.resolve(process.cwd(), process.env.TOVU_DB_PATH || './data/tovu.sqlite');
+const DEFAULT_DB_PATH = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'tovu.sqlite')
+  : path.resolve(process.cwd(), './data/tovu.sqlite');
+const DB_PATH = process.env.TOVU_DB_PATH
+  ? path.resolve(process.cwd(), process.env.TOVU_DB_PATH)
+  : DEFAULT_DB_PATH;
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 

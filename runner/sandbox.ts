@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type {
   RunAttempt,
@@ -13,7 +14,8 @@ import type {
 } from '../shared/types.js';
 
 const execFileAsync = promisify(execFile);
-const NET_GUARD_PATH = path.resolve(process.cwd(), 'runner', 'net-guard.cjs');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const NET_GUARD_PATH = path.resolve(__dirname, 'net-guard.cjs');
 const MAX_OUTPUT_BYTES = Number(process.env.RUNNER_MAX_OUTPUT_BYTES || 16384);
 
 function truncateBytes(input: string, maxBytes: number): string {

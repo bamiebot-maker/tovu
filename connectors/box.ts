@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import type { BoxExportRecord, Investigation } from '../shared/types.js';
 
@@ -120,8 +121,11 @@ export async function exportInvestigationToBox(inv: Investigation): Promise<BoxE
     };
   }
 
-  // Persistent local Evidence Vault fallback (writes real file on disk in data/vault/)
-  const vaultDir = path.resolve(process.cwd(), 'data', 'vault', isQuarantine ? 'Quarantine' : 'Investigations');
+  // Persistent local Evidence Vault fallback (writes real file on disk)
+  const vaultRoot = process.env.VERCEL
+    ? path.join(os.tmpdir(), 'tovu-vault')
+    : path.resolve(process.cwd(), 'data', 'vault');
+  const vaultDir = path.join(vaultRoot, isQuarantine ? 'Quarantine' : 'Investigations');
   await fs.mkdir(vaultDir, { recursive: true });
   const filePath = path.join(vaultDir, fileName);
   await fs.writeFile(filePath, markdown, 'utf8');

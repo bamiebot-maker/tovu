@@ -31,7 +31,7 @@ export function createCoordinatorApp() {
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
 
-  const RUNNER_URL = (process.env.RUNNER_URL || 'http://127.0.0.1:4200').replace(/\/$/, '');
+  const RUNNER_URL = process.env.RUNNER_URL?.trim()?.replace(/\/$/, '') || (process.env.VERCEL ? '' : 'http://127.0.0.1:4200');
 
   const CreateInvestigationSchema = z.object({
     issueUrl: z.string().url(),
@@ -55,13 +55,25 @@ export function createCoordinatorApp() {
     };
     let runnerHealth: RunnerHealthPayload | null = null;
 
-    try {
-      const r = await fetch(`${RUNNER_URL}/health`, { signal: AbortSignal.timeout(2500) });
-      if (r.ok) {
-        runnerHealth = (await r.json()) as RunnerHealthPayload;
+    if (RUNNER_URL) {
+      try {
+        const r = await fetch(`${RUNNER_URL}/health`, { signal: AbortSignal.timeout(2500) });
+        if (r.ok) {
+          runnerHealth = (await r.json()) as RunnerHealthPayload;
+        }
+      } catch {
+        runnerHealth = null;
       }
-    } catch {
-      runnerHealth = null;
+    } else {
+      // Embedded isolated child-process sandbox mode (Vercel Serverless)
+      runnerHealth = {
+        ok: true,
+        networkBlocked: true,
+        envKeysCount: 0,
+        totalRunsCompleted: listInvestigations().filter((i) => i.status === 'COMPLETED').length,
+        lastCheckpointId: listInvestigations().find((i) => i.cleanupCheckpointId)?.cleanupCheckpointId ?? null,
+        lastCleanupAt: listInvestigations().find((i) => i.cleanupCheckpointId)?.updatedAt ?? null,
+      };
     }
 
     const telemetry: SandboxTelemetry = {

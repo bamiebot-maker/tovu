@@ -18,11 +18,12 @@ import { findPotentialDuplicates, indexInvestigationInPinecone } from '../connec
 import { analyzeGitHubIssue } from './analyzer.js';
 import { inspectContentForSecurity } from './security.js';
 import { buildPoliteMaintainerReply, evaluateDeterministicVerdict } from './verdict.js';
+import { executeRunnerJob } from '../runner/sandbox.js';
 
 export const sseBus = new EventEmitter();
 sseBus.setMaxListeners(100);
 
-const RUNNER_URL = (process.env.RUNNER_URL || 'http://127.0.0.1:4200').replace(/\/$/, '');
+const RUNNER_URL = process.env.RUNNER_URL?.trim()?.replace(/\/$/, '') || (process.env.VERCEL ? '' : 'http://127.0.0.1:4200');
 const RUNNER_SECRET = process.env.RUNNER_SHARED_SECRET || 'tovu-local-runner-secret';
 
 function emitEvent(
@@ -92,7 +93,13 @@ export async function createAndStartInvestigation(
   saveInvestigation(inv);
   emitEvent(id, 'QUEUED', 'info', `Investigation ${id} created for ${parsed.repository}#${parsed.issueNumber}`);
 
-  // Run pipeline asynchronously so POST returns immediately and SSE streams live telemetry
+  // On Vercel serverless, await pipeline inside the request lifecycle so the function doesn't freeze before completion
+  if (process.env.VERCEL) {
+    await runPreExecutionPipeline(id, input);
+    return getInvestigation(id) || inv;
+  }
+
+  // On persistent servers (local / Fly.io Sprite), run asynchronously so SSE streams live telemetry immediately
   void runPreExecutionPipeline(id, input);
   return inv;
 }
@@ -251,6 +258,11 @@ export async function approveAndExecuteInvestigation(
     'Human reviewer approved execution inside air-gapped Runner Sprite (outbound network blocked, 0 keys).'
   );
 
+  if (process.env.VERCEL) {
+    await executeApprovedInvestigation(id, Date.now());
+    return getInvestigation(id) || inv;
+  }
+
   void executeApprovedInvestigation(id, Date.now());
   return inv;
 }
@@ -304,21 +316,31 @@ async function executeApprovedInvestigation(id: string, startedAt: number): Prom
       latestPackage: prepared.latestPackage,
     };
 
-    const runnerRes = await fetch(`${RUNNER_URL}/run`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-tovu-runner-secret': RUNNER_SECRET,
-      },
-      body: JSON.stringify(runnerReq),
-      signal: AbortSignal.timeout(45000),
-    });
+    let runnerData: RunnerJobResponse;
+    if (RUNNER_URL) {
+      const runnerRes = await fetch(`${RUNNER_URL}/run`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-tovu-runner-secret': RUNNER_SECRET,
+        },
+        body: JSON.stringify(runnerReq),
+        signal: AbortSignal.timeout(45000),
+      });
 
-    if (!runnerRes.ok) {
-      throw new Error(`Runner Sprite returned HTTP ${runnerRes.status}: ${await runnerRes.text()}`);
+      if (!runnerRes.ok) {
+        throw new Error(`Runner Sprite returned HTTP ${runnerRes.status}: ${await runnerRes.text()}`);
+      }
+      runnerData = (await runnerRes.json()) as RunnerJobResponse;
+    } else {
+      emitEvent(
+        id,
+        'RUNNER',
+        'info',
+        'Executing inside isolated child-process sandbox (air-gapped net-guard, stripped env, /tmp ephemeral wipe)...'
+      );
+      runnerData = await executeRunnerJob(runnerReq);
     }
-
-    const runnerData = (await runnerRes.json()) as RunnerJobResponse;
     inv.reportedRuns = runnerData.reportedRuns;
     inv.latestRuns = runnerData.latestRuns;
     inv.cleanupCheckpointId = runnerData.cleanupCheckpointId;

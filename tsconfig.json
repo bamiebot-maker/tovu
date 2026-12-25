@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["shared", "coordinator", "runner", "connectors", "web", "tests", "vite.config.ts"]
+  "include": ["shared", "coordinator", "runner", "connectors", "api", "web", "tests", "vite.config.ts"]
 }

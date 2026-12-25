@@ -2,9 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { spawn, execFile } from 'node:child_process';
+import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import type {
   RunAttempt,
   RunnerJobRequest,
@@ -13,7 +13,6 @@ import type {
   VersionRunSummary,
 } from '../shared/types.js';
 
-const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NET_GUARD_PATH = path.resolve(__dirname, 'net-guard.cjs');
 const MAX_OUTPUT_BYTES = Number(process.env.RUNNER_MAX_OUTPUT_BYTES || 16384);
@@ -24,31 +23,64 @@ function truncateBytes(input: string, maxBytes: number): string {
   return buf.subarray(0, maxBytes).toString('utf8') + '\n...[output truncated by TOVU sandbox limit]';
 }
 
+/**
+ * Pure Node.js POSIX USTAR .tar.gz extractor (zero external `tar` binary dependency).
+ * Works identically on Vercel Serverless Linux, Fly.io Sprites, Windows, and macOS.
+ * Safely strips leading `package/` prefix and blocks path traversal (`..`).
+ */
 async function unpackTarballIntoWorkspace(
   workspaceDir: string,
   pkg: RunnerPackageSpec
 ): Promise<void> {
-  const tarballPath = path.join(workspaceDir, 'pkg.tgz');
-  const extractDir = path.join(workspaceDir, '_extract');
   const targetPkgDir = path.join(workspaceDir, 'node_modules', ...pkg.name.split('/'));
+  await fs.mkdir(targetPkgDir, { recursive: true });
 
-  await fs.mkdir(extractDir, { recursive: true });
-  await fs.mkdir(path.dirname(targetPkgDir), { recursive: true });
+  const gzipped = Buffer.from(pkg.tarballBase64, 'base64');
+  const tarBuf = zlib.gunzipSync(gzipped);
 
-  const tarBuffer = Buffer.from(pkg.tarballBase64, 'base64');
-  await fs.writeFile(tarballPath, tarBuffer);
+  let offset = 0;
+  let paxPath: string | null = null;
 
-  // Extract npm tarball offline (no network, no lifecycle scripts!)
-  await execFileAsync('tar', ['-xzf', tarballPath, '-C', extractDir], {
-    timeout: 10000,
-    windowsHide: true,
-  });
+  while (offset + 512 <= tarBuf.length) {
+    const header = tarBuf.subarray(offset, offset + 512);
+    // Two consecutive zero blocks mark end-of-archive
+    if (header.every((b) => b === 0)) break;
 
-  // npm tarballs always unpack into `package/`
-  const unpackedDir = path.join(extractDir, 'package');
-  await fs.rename(unpackedDir, targetPkgDir);
-  await fs.rm(tarballPath, { force: true });
-  await fs.rm(extractDir, { recursive: true, force: true });
+    const rawName = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+    const rawPrefix = header.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
+    const sizeOctal = header.subarray(124, 136).toString('utf8').replace(/\0.*$/, '').trim();
+    const typeFlag = header[156];
+    const fileSize = sizeOctal ? Number.parseInt(sizeOctal, 8) : 0;
+
+    const dataStart = offset + 512;
+    const dataEnd = dataStart + fileSize;
+    const nextOffset = dataStart + Math.ceil(fileSize / 512) * 512;
+
+    // PAX extended header ('x' = 120) can override long filenames
+    if (typeFlag === 120) {
+      const paxText = tarBuf.subarray(dataStart, dataEnd).toString('utf8');
+      const m = paxText.match(/\d+\s+path=([^\n]+)/);
+      if (m) paxPath = m[1];
+      offset = nextOffset;
+      continue;
+    }
+
+    const fullName = paxPath || (rawPrefix ? `${rawPrefix}/${rawName}` : rawName);
+    paxPath = null;
+
+    // Only extract regular files ('0' = 48 or NUL = 0)
+    if ((typeFlag === 48 || typeFlag === 0) && fullName) {
+      const stripped = fullName.replace(/^\.?\//, '').replace(/^package\//, '');
+      const normalized = path.posix.normalize(stripped);
+      if (normalized && !normalized.startsWith('..') && !path.posix.isAbsolute(normalized)) {
+        const destPath = path.join(targetPkgDir, ...normalized.split('/'));
+        await fs.mkdir(path.dirname(destPath), { recursive: true });
+        await fs.writeFile(destPath, tarBuf.subarray(dataStart, dataEnd));
+      }
+    }
+
+    offset = nextOffset;
+  }
 }
 
 async function executeSingleAttempt(

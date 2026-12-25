@@ -1,0 +1,14 @@
+app = "tovu-runner"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.runner"
+
+[env]
+  RUNNER_PORT = "4200"
+  RUNNER_TIMEOUT_MS = "8000"
+  RUNNER_MAX_OUTPUT_BYTES = "16384"
+  TOVU_SANDBOX_USER = "tovu-unprivileged"
+
+# Note: Runner Sprite exposes NO public HTTP service and receives ZERO third-party API keys.
+# Coordinator communicates with Runner strictly over Fly private 6PN networking.

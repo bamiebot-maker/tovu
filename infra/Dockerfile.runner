@@ -1,0 +1,12 @@
+FROM node:24-slim
+RUN useradd -m -s /bin/false tovu-unprivileged
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY shared ./shared
+COPY runner ./runner
+COPY tsconfig.json ./
+RUN chown -R tovu-unprivileged:tovu-unprivileged /app
+USER tovu-unprivileged
+EXPOSE 4200
+CMD ["npm", "run", "start:runner"]

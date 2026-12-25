@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #f5f6ff;
+    --bg-surface: #ffffff;
+    --bg-surface-2: #eef0ff;
+    --border-subtle: rgba(79, 70, 229, 0.14);
+    --text-primary: #0f1229;
+    --text-secondary: #4c5278;
+    --accent-indigo: #4f46e5;
+  }
+
+  .dark {
+    --bg-canvas: #060714;
+    --bg-surface: #0c0f24;
+    --bg-surface-2: #121633;
+    --border-subtle: rgba(129, 140, 248, 0.16);
+    --text-primary: #f4f6ff;
+    --text-secondary: #98a2d4;
+    --accent-indigo: #6366f1;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.indigo-hero-glow {
+  background: radial-gradient(
+      60% 50% at 50% 0%,
+      rgba(99, 102, 241, 0.24) 0%,
+      rgba(79, 70, 229, 0.08) 45%,
+      transparent 100%
+    );
+}
+
+.tovu-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.tovu-card-muted {
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}

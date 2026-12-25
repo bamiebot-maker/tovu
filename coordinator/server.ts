@@ -224,12 +224,12 @@ export function createCoordinatorApp() {
     }
   });
 
-  // Serve built frontend in production
+  // Serve built frontend in production (Express 5 compatible SPA fallback)
   const distWebDir = path.resolve(process.cwd(), 'dist', 'web');
   if (fs.existsSync(distWebDir)) {
     app.use(express.static(distWebDir));
-    app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api')) return next();
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
       res.sendFile(path.join(distWebDir, 'index.html'));
     });
   }

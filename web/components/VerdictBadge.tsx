@@ -35,7 +35,7 @@ export function VerdictBadge({
 
   if (verdict === 'NOT_REPRODUCED') {
     return (
-      <span className={`${base} bg-indigo-500/15 text-indigo-300 border border-indigo-400/30`}>
+      <span className={`${base} bg-[#C4F135]/20 text-[#3F6212] dark:text-[#C4F135] border border-[#84CC16]/35`}>
         <XCircle className={large ? 'w-4 h-4' : 'w-3 h-3'} />
         Not Reproduced
       </span>
@@ -44,7 +44,7 @@ export function VerdictBadge({
 
   if (verdict === 'UNCLEAR') {
     return (
-      <span className={`${base} bg-amber-500/15 text-amber-400 border border-amber-500/30`}>
+      <span className={`${base} bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30`}>
         <AlertTriangle className={large ? 'w-4 h-4' : 'w-3 h-3'} />
         Unclear
       </span>
@@ -52,7 +52,7 @@ export function VerdictBadge({
   }
 
   return (
-    <span className={`${base} bg-indigo-500/10 text-indigo-300 border border-indigo-500/20`}>
+    <span className={`${base} bg-black/10 dark:bg-white/10 text-current border border-current/20`}>
       <Clock className={`${large ? 'w-4 h-4' : 'w-3 h-3'} animate-pulse`} />
       {status.replace(/_/g, ' ')}
     </span>

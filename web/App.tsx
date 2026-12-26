@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Investigation, SandboxTelemetry } from '../shared/types.js';
 import { LandingPage } from './components/LandingPage.js';
-import { GitHubWorkspace } from './components/GitHubWorkspace.js';
+import { CurveWorkspace } from './components/CurveWorkspace.js';
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
   const [view, setView] = useState<'landing' | 'app'>('landing');
   const [prefillUrl, setPrefillUrl] = useState<string | undefined>(undefined);
   const [telemetry, setTelemetry] = useState<SandboxTelemetry | null>(null);
@@ -55,7 +55,7 @@ export default function App() {
   }
 
   return (
-    <GitHubWorkspace
+    <CurveWorkspace
       onBackToLanding={() => setView('landing')}
       telemetry={telemetry}
       investigations={investigations}

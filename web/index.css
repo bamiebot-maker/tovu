@@ -2,23 +2,25 @@
 
 @layer base {
   :root {
-    --bg-canvas: #f5f6ff;
+    --bg-canvas: #f5f6f7;
     --bg-surface: #ffffff;
-    --bg-surface-2: #eef0ff;
-    --border-subtle: rgba(79, 70, 229, 0.14);
-    --text-primary: #0f1229;
-    --text-secondary: #4c5278;
-    --accent-indigo: #4f46e5;
+    --bg-surface-2: #eff1f3;
+    --border-subtle: rgba(15, 23, 18, 0.1);
+    --text-primary: #0a0d0b;
+    --text-secondary: #525b56;
+    --accent-lemon: #c4f135;
+    --accent-lemon-dark: #84cc16;
   }
 
   .dark {
-    --bg-canvas: #060714;
-    --bg-surface: #0c0f24;
-    --bg-surface-2: #121633;
-    --border-subtle: rgba(129, 140, 248, 0.16);
-    --text-primary: #f4f6ff;
-    --text-secondary: #98a2d4;
-    --accent-indigo: #6366f1;
+    --bg-canvas: #090b0a;
+    --bg-surface: #111513;
+    --bg-surface-2: #181d1a;
+    --border-subtle: rgba(196, 241, 53, 0.14);
+    --text-primary: #f5f7f6;
+    --text-secondary: #98a39d;
+    --accent-lemon: #c4f135;
+    --accent-lemon-dark: #a3e635;
   }
 
   body {
@@ -38,21 +40,41 @@
   }
 }
 
-.indigo-hero-glow {
-  background: radial-gradient(
-      60% 50% at 50% 0%,
-      rgba(99, 102, 241, 0.24) 0%,
-      rgba(79, 70, 229, 0.08) 45%,
-      transparent 100%
-    );
+/* Signature corner-bracket frame inspired by Curve KPI cards */
+.curve-bracket-card {
+  position: relative;
+}
+.curve-bracket-card::before,
+.curve-bracket-card::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: rgba(100, 116, 108, 0.45);
+}
+.curve-bracket-card::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+}
+.curve-bracket-card::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid;
+  border-right: 1.5px solid;
 }
 
-.tovu-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.tovu-card-muted {
-  background-color: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
+.curve-banner-glow {
+  background:
+    radial-gradient(50% 120% at 82% 55%, rgba(234, 88, 12, 0.42) 0%, rgba(132, 204, 22, 0.24) 38%, rgba(9, 11, 10, 0) 72%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(196, 241, 53, 0.05) 0px,
+      rgba(196, 241, 53, 0.05) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    linear-gradient(110deg, #070908 0%, #0d1410 55%, #16140c 100%);
 }
